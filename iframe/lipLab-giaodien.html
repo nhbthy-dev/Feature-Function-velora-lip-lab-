@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Lip Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Cormorant+Garamond:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ===== GIAO DIỆN MY LIP LAB (chạy trong phần tử Embed HTML) =====
+   Đổi màu cho khớp website: chỉ cần sửa các biến dưới đây */
+:root{
+  --primary:#3E5A3B;      /* xanh rêu – giống thanh "A little care" của web */
+  --primary-dark:#2F4630;
+  --ink:#2B2B28;          /* chữ chính */
+  --muted:#6B6B63;        /* chữ phụ */
+  --bg:#FFFFFF;           /* nền trang */
+  --card:#FFFFFF;
+  --line:#E4E4DE;         /* viền nhạt */
+  --line2:#CFCFC6;        /* viền ô nhập */
+  --soft:#EEF2EA;         /* nền ô đang chọn */
+  --stage:#F4F4F0;        /* nền khung mô phỏng */
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Be Vietnam Pro',system-ui,sans-serif;font-size:15px;line-height:1.5}
+button,input,select{font-family:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.6;cursor:wait}
+:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
+.serif{font-family:'Cormorant Garamond',Georgia,serif}
+.muted{color:var(--muted)}
+.wrap{max-width:1200px;margin:0 auto;padding:24px 20px 48px}
+.top{max-width:1200px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:20px 20px 0}
+.who{font-size:13px;color:var(--muted)}
+.tabs{display:flex;flex-wrap:wrap;gap:8px}
+.pill{min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line2);background:#fff;color:var(--primary);font-size:14px;font-weight:600}
+.pill.on{background:var(--primary);border-color:var(--primary);color:#fff}
+.pill.ghost{border-style:dashed;border-color:#8A6F74;color:var(--muted);font-weight:500;background:transparent}
+.msg{margin:16px auto 0;max-width:1160px;padding:12px 16px;border-radius:12px;font-weight:500}
+.msg.ok{background:#EAF4EC;color:#1F5130}.msg.warn{background:#FFF3E0;color:#6B3A00}
+h1{margin:0 0 6px;font-size:40px;font-weight:600;line-height:1.2;color:var(--ink)}
+h2{margin:0 0 12px;font-size:17px}
+.cols{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+.ctrl{flex:999 1 520px;min-width:0;display:flex;flex-direction:column;gap:18px}
+.prev{flex:1 1 340px;min-width:0;background:#fff;border:1px solid var(--line);border-radius:24px;padding:22px;display:flex;flex-direction:column;gap:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:20px}
+.grid-base{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:10px}
+.base{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 6px;border-radius:14px;border:2px solid var(--line);background:#fff}
+.base.on{border-color:var(--primary);background:var(--soft)}
+.dot{border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08);flex:none;display:inline-block}
+.base span.t{font-size:12px;line-height:1.3;text-align:center;color:var(--ink)}
+.mixrow{display:flex;align-items:center;gap:12px;padding:8px 12px;border-radius:12px}
+.mixrow.on{background:var(--soft)}
+.mixrow label{flex:1 1 auto;font-weight:500}
+select,input[type=text],input[type=tel]{min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line2);background:#fff;font-size:15px;color:var(--ink)}
+.bar{height:8px;border-radius:999px;background:var(--line);overflow:hidden}.bar>div{height:8px;background:var(--primary);border-radius:999px}
+.err{margin:10px 0 0;color:#A3122A;font-size:13px;font-weight:600}
+.two{display:flex;flex-wrap:wrap;gap:18px}.two>.card{flex:1 1 260px;min-width:0}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.segb{min-height:64px;border-radius:12px;border:2px solid var(--line2);background:#fff;color:var(--primary);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px}
+.segb.on{background:var(--primary);border-color:var(--primary);color:#fff}
+.segb b{font-size:15px}.segb small{font-size:11px;text-align:center}
+.stage{background:var(--stage);border-radius:18px;padding:22px 16px 18px;display:flex;flex-direction:column;align-items:center;gap:16px}
+.lip{position:relative;width:220px;height:300px}
+.lip .tip,.lip .ov{position:absolute;left:75px;top:8px;width:70px;height:134px;border-radius:10px 10px 4px 4px;clip-path:polygon(0 32%,100% 0,100% 100%,0 100%)}
+.ov.satin{background:linear-gradient(90deg,rgba(255,255,255,0) 12%,rgba(255,255,255,.32) 40%,rgba(255,255,255,0) 68%)}
+.ov.gloss{background:linear-gradient(90deg,rgba(255,255,255,0) 16%,rgba(255,255,255,.8) 28%,rgba(255,255,255,0) 40%,rgba(255,255,255,0) 70%,rgba(255,255,255,.3) 82%,rgba(255,255,255,0) 92%)}
+.lip .sleeve{position:absolute;left:68px;top:140px;width:84px;height:56px;border-radius:4px;background:linear-gradient(90deg,#A9824C,#E6CC96 45%,#A9824C)}
+.lip .case{position:absolute;left:60px;top:194px;width:100px;height:104px;border-radius:6px 6px 14px 14px;background:#2B1D20}
+.skin{background:#E8C6AE;border-radius:14px;padding:16px 20px;width:100%;max-width:300px}
+.stripe{position:relative;height:38px;border-radius:999px;overflow:hidden}
+.stripe .s1{position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,0) 60%)}
+.stripe .s2{position:absolute;left:8%;right:8%;top:5px;height:10px;border-radius:999px;background:rgba(255,255,255,.7)}
+.recipe{font-size:13px;color:var(--muted);background:var(--bg);border-radius:12px;padding:10px 12px}
+.price{display:flex;justify-content:space-between;align-items:baseline}
+.price b{font-size:20px;color:var(--primary)}
+.btn{min-height:48px;border-radius:999px;border:none;background:var(--primary);color:#fff;font-size:15px;font-weight:600;padding:0 20px}
+.btn.line{background:#fff;border:2px solid var(--primary);color:var(--primary)}
+.btn.sm{min-height:44px;border-radius:10px;font-size:14px;padding:0 14px}
+.btn.danger{background:#fff;border:1px solid var(--line2);color:#A3122A}
+.row{display:flex;flex-wrap:wrap;gap:10px}.row>.btn{flex:1 1 140px}
+.editing{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;background:var(--soft);color:var(--primary-dark);padding:8px 12px;border-radius:10px}
+.field{display:flex;flex-direction:column;gap:6px}.field label{font-size:14px;font-weight:600}
+.empty{text-align:center;padding:32px;display:flex;flex-direction:column;align-items:center;gap:14px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.dcard{background:#fff;border:1px solid var(--line);border-radius:20px;overflow:hidden;display:flex;flex-direction:column}
+.dcard .sw{height:96px}.dcard .bd{padding:16px;display:flex;flex-direction:column;gap:4px;flex:1 1 auto}
+.dcard .ac{display:flex;gap:8px;padding:0 16px 16px;flex-wrap:wrap}.dcard .ac .btn{flex:1 1 auto}
+.ocard{background:#fff;border:1px solid var(--line);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:16px}
+.ohead{display:flex;flex-wrap:wrap;gap:16px;align-items:center}
+.chip{font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px}
+.prog{position:relative}
+.prog .track{position:absolute;top:14px;left:12.5%;right:12.5%;height:4px;border-radius:999px;background:var(--line)}
+.prog .track div{height:4px;border-radius:999px;background:var(--primary)}
+.steps{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.step{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font-size:12px}
+.step i{font-style:normal;width:32px;height:32px;border-radius:50%;border:2px solid var(--line2);background:#fff;color:var(--muted);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
+.step.on i{background:var(--primary);border-color:var(--primary);color:#fff}.step.cur{font-weight:700}
+.note{font-size:13px;color:var(--primary-dark);background:var(--soft);border-radius:12px;padding:10px 12px}
+.modal{position:fixed;inset:0;background:rgba(43,29,32,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+.dialog{width:100%;max-width:520px;max-height:94vh;overflow-y:auto;background:#fff;border-radius:22px;padding:22px;display:flex;flex-direction:column;gap:12px}
+.x{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:#fff;display:flex;align-items:center;justify-content:center}
+</style>
+</head>
+<body>
+<div id="app"><p class="wrap muted">Đang tải My Lip Lab…</p></div>
+
+<script>
+(function () {
+  // ================== DỮ LIỆU & TRẠNG THÁI ==================
+  var INTENSITIES = [
+    { key: 'light', title: 'Nhạt', desc: '+25% trắng' },
+    { key: 'medium', title: 'Vừa', desc: 'Giữ nguyên' },
+    { key: 'deep', title: 'Đậm', desc: '+20% đen' }
+  ];
+  var STEPS = ['Mới', 'Đã xác nhận', 'Đang pha', 'Đã giao'];
+  var CHIP = { 'Mới': ['#FDECEE', '#8A1024'], 'Đã xác nhận': ['#FFF3E0', '#6B3A00'], 'Đang pha': ['#FFF3E0', '#6B3A00'], 'Đã giao': ['#EAF4EC', '#1F5130'], 'Hủy': ['#EFEAEA', 'var(--muted)'] };
+  var MAX_MIX = 50;
+
+  var S = {
+    ready: false, palette: [], finishes: [], basePrice: 299000, loggedIn: false, memberName: '', pending: null,
+    tab: 'lab', baseId: null, mixes: {}, intensity: 'medium', finish: 'matte',
+    name: '', editingId: null, designs: [], orders: [],
+    msg: '', msgType: 'ok', error: '', busy: '',
+    orderOpen: false, draft: null,
+    form: { customerName: '', phone: '', address: '', quantity: '1', note: '' }, orderError: ''
+  };
+
+  // ================== TIỆN ÍCH ==================
+  function esc(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function vnd(n) { return (Number(n) || 0).toLocaleString('vi-VN') + 'đ'; }
+  function bases() { return S.palette.filter(function (p) { return p.type === 'base'; }); }
+  function tones() { return S.palette.filter(function (p) { return p.type === 'mix'; }); }
+  function findFinish(key) { return S.finishes.filter(function (f) { return f.key === key; })[0] || { title: '', extraPrice: 0 }; }
+
+  // Công thức trộn màu — GIỐNG HỆT public/lipMix.js
+  function hexToRgb(hex) { var h = String(hex).replace('#', ''); return [0, 2, 4].map(function (i) { return parseInt(h.substr(i, 2), 16); }); }
+  function rgbToHex(rgb) { return '#' + rgb.map(function (v) { var n = Math.round(Math.max(0, Math.min(255, v))); return (n < 16 ? '0' : '') + n.toString(16); }).join('').toUpperCase(); }
+  function mixColor(baseHex, mixList, intensity) {
+    var total = mixList.reduce(function (a, m) { return a + m.ratio; }, 0);
+    var rgb = hexToRgb(baseHex).map(function (v) { return v * (100 - total) / 100; });
+    mixList.forEach(function (m) { var c = hexToRgb(m.hex); rgb = rgb.map(function (v, i) { return v + c[i] * m.ratio / 100; }); });
+    if (intensity === 'light') rgb = rgb.map(function (v) { return v * 0.75 + 255 * 0.25; });
+    if (intensity === 'deep') rgb = rgb.map(function (v) { return v * 0.8; });
+    return rgbToHex(rgb);
+  }
+  function recipe() {
+    var base = bases().filter(function (b) { return b._id === S.baseId; })[0] || bases()[0];
+    if (!base) return null;
+    var mixList = tones().filter(function (t) { return (S.mixes[t._id] || 0) > 0; })
+      .map(function (t) { return { id: t._id, title: t.title, hex: t.hex, ratio: S.mixes[t._id] }; });
+    var total = mixList.reduce(function (a, m) { return a + m.ratio; }, 0);
+    var fin = findFinish(S.finish);
+    var inten = INTENSITIES.filter(function (i) { return i.key === S.intensity; })[0];
+    var parts = [base.title + ' ' + (100 - total) + '%'].concat(mixList.map(function (m) { return m.title + ' ' + m.ratio + '%'; }));
+    return {
+      base: base, mixList: mixList, total: total, fin: fin, inten: inten,
+      hex: mixColor(base.hex, mixList, S.intensity),
+      text: parts.join(' + ') + ' · ' + inten.title + ' · ' + fin.title,
+      price: S.basePrice + (fin.extraPrice || 0)
+    };
+  }
+  function currentDesign() {
+    return {
+      id: S.editingId, title: S.name.trim(), baseId: S.baseId, intensity: S.intensity, finish: S.finish,
+      mixes: Object.keys(S.mixes).filter(function (k) { return S.mixes[k] > 0; }).map(function (k) { return { id: k, ratio: S.mixes[k] }; })
+    };
+  }
+
+  // ================== GIAO TIẾP VỚI CODE TRANG WIX ==================
+  function send(type, data) {
+    window.parent.postMessage(JSON.stringify(Object.assign({ type: type }, data || {})), '*');
+  }
+  var msgTimer;
+  function flash(text, type) {
+    S.msg = text; S.msgType = type || 'ok'; render();
+    clearTimeout(msgTimer);
+    msgTimer = setTimeout(function () { S.msg = ''; render(); }, 4500);
+  }
+
+  window.addEventListener('message', function (e) {
+    var m;
+    try { m = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch (err) { return; }
+    if (!m || !m.type) return;
+
+    if (m.type === 'init') {
+      var wasLogged = S.loggedIn;
+      S.ready = true;
+      S.palette = m.palette || [];
+      S.finishes = m.finishes || [];
+      S.basePrice = m.basePrice || S.basePrice;
+      S.loggedIn = !!m.loggedIn;
+      S.memberName = m.memberName || '';
+      if (!S.baseId || !bases().some(function (b) { return b._id === S.baseId; })) S.baseId = bases()[0] ? bases()[0]._id : null;
+      if (!S.finishes.some(function (f) { return f.key === S.finish; })) S.finish = S.finishes[0] ? S.finishes[0].key : 'matte';
+      if (wasLogged !== S.loggedIn && !S.loggedIn) { S.editingId = null; }
+      render();
+      // Khách vừa đăng nhập bằng nút của website -> tự làm tiếp thao tác đang dở
+      if (S.loggedIn && S.pending) { var job = S.pending; S.pending = null; actions[job](); }
+    } else if (m.type === 'designs') {
+      S.designs = m.items || []; render();
+    } else if (m.type === 'orders') {
+      S.orders = m.items || []; render();
+    } else if (m.type === 'result') {
+      S.busy = '';
+      if (m.action === 'saveDesign' && m.ok && m.data && m.data.id) S.editingId = m.data.id;
+      if (m.action === 'deleteDesign' && m.ok && !S.designs.some(function (d) { return d.id === S.editingId; })) S.editingId = null;
+      if (m.action === 'submitOrder') {
+        if (m.ok) { S.orderOpen = false; S.draft = null; S.form.note = ''; S.form.quantity = '1'; }
+        else { S.orderError = m.message; render(); return; }
+      }
+      flash(m.message, m.ok ? 'ok' : 'warn');
+    }
+  });
+
+  // ================== XỬ LÝ THAO TÁC ==================
+  // Chưa đăng nhập: mở hộp đăng nhập CỦA WEBSITE (dùng chung tài khoản),
+  // ghi nhớ thao tác để tự làm tiếp sau khi đăng nhập xong.
+  function needLogin(text, job) {
+    if (S.loggedIn) return false;
+    S.pending = job || null;
+    flash(text, 'warn');
+    send('login');
+    return true;
+  }
+  var actions = {
+    tab: function (el) { S.tab = el.dataset.v; render(); },
+    login: function () { send('login'); },
+    base: function (el) { S.baseId = el.dataset.v; render(); },
+    intensity: function (el) { S.intensity = el.dataset.v; render(); },
+    finish: function (el) { S.finish = el.dataset.v; render(); },
+    newDesign: function () { S.mixes = {}; S.intensity = 'medium'; S.name = ''; S.editingId = null; S.error = ''; S.baseId = bases()[0] && bases()[0]._id; render(); },
+    save: function () {
+      if (needLogin('Đăng nhập tài khoản Veloura để lưu thiết kế.', 'save')) return;
+      if (!S.name.trim()) return flash('Hãy đặt tên cho màu son trước khi lưu.', 'warn');
+      S.busy = 'save'; render();
+      send('saveDesign', { design: currentDesign() });
+    },
+    orderLab: function () {
+      if (needLogin('Đăng nhập tài khoản Veloura để đặt son.', 'orderLab')) return;
+      var r = recipe();
+      var d = currentDesign(); d.title = d.title || 'Son chưa đặt tên';
+      openOrder(d, r.hex, r.text, r.price);
+    },
+    open: function (el) {
+      var d = S.designs.filter(function (x) { return x.id === el.dataset.v; })[0]; if (!d) return;
+      S.baseId = d.baseId; S.intensity = d.intensity; S.finish = d.finish; S.name = d.title; S.editingId = d.id; S.error = '';
+      S.mixes = {}; (d.mixes || []).forEach(function (m) { S.mixes[m.id] = m.ratio; });
+      S.tab = 'lab'; render();
+    },
+    orderDesign: function (el) {
+      var d = S.designs.filter(function (x) { return x.id === el.dataset.v; })[0]; if (!d) return;
+      openOrder({ id: d.id, title: d.title, baseId: d.baseId, mixes: d.mixes, intensity: d.intensity, finish: d.finish },
+        d.resultHex, d.recipeText, S.basePrice + (findFinish(d.finish).extraPrice || 0));
+    },
+    remove: function (el) {
+      var d = S.designs.filter(function (x) { return x.id === el.dataset.v; })[0]; if (!d) return;
+      send('deleteDesign', { id: d.id });
+    },
+    cancelOrder: function (el) {
+      send('cancelOrder', { id: el.dataset.v });
+    },
+    closeOrder: function () { S.orderOpen = false; render(); },
+    submitOrder: function () {
+      var f = S.form;
+      if (!f.customerName.trim()) { S.orderError = 'Vui lòng nhập họ tên.'; return render(); }
+      if (!/^0\d{9}$/.test(f.phone.trim())) { S.orderError = 'Số điện thoại gồm 10 chữ số và bắt đầu bằng 0.'; return render(); }
+      if (f.address.trim().length < 8) { S.orderError = 'Vui lòng nhập địa chỉ nhận hàng đầy đủ.'; return render(); }
+      S.orderError = ''; S.busy = 'order'; render();
+      send('submitOrder', { order: { design: S.draft.design, customerName: f.customerName, phone: f.phone, address: f.address, quantity: f.quantity, note: f.note } });
+    }
+  };
+  function openOrder(design, hex, text, price) {
+    S.draft = { design: design, hex: hex, text: text, price: price };
+    S.orderOpen = true; S.orderError = ''; render();
+  }
+
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest('[data-act]');
+    if (el && actions[el.dataset.act]) actions[el.dataset.act](el);
+  });
+  document.addEventListener('change', function (e) {
+    var el = e.target;
+    if (el.dataset.mix) {
+      var next = Object.assign({}, S.mixes); next[el.dataset.mix] = parseInt(el.value, 10) || 0;
+      var total = Object.keys(next).reduce(function (a, k) { return a + next[k]; }, 0);
+      if (total > MAX_MIX) { S.error = 'Tổng màu phối tối đa 50%. Hãy giảm màu khác trước khi tăng màu này.'; }
+      else { S.mixes = next; S.error = ''; }
+      render();
+    }
+    if (el.id === 'lipQty') { S.form.quantity = el.value; render(); }
+  });
+  document.addEventListener('input', function (e) {
+    var el = e.target;
+    if (el.id === 'lipNameInput') S.name = el.value;            // không vẽ lại để giữ con trỏ
+    if (el.dataset.form) S.form[el.dataset.form] = el.value;
+  });
+
+  // ================== VẼ GIAO DIỆN ==================
+  function header() {
+    var tabs = [
+      ['lab', 'My Lip Lab'],
+      ['mine', 'Son của tôi (' + S.designs.length + ')'],
+      ['orders', 'Đơn đặt son (' + S.orders.length + ')']
+    ].map(function (t) {
+      return '<button type="button" class="pill' + (S.tab === t[0] ? ' on' : '') + '" aria-pressed="' + (S.tab === t[0]) + '" data-act="tab" data-v="' + t[0] + '">' + esc(t[1]) + '</button>';
+    }).join('');
+    var who = S.loggedIn
+      ? 'Đang dùng tài khoản: <b>' + esc(S.memberName || 'thành viên Veloura') + '</b>'
+      : 'Phối màu thoải mái – đăng nhập tài khoản Veloura để lưu và đặt son.';
+    return '<header class="top"><nav class="tabs" aria-label="Chuyển màn hình">' + tabs + '</nav>' +
+      '<span class="who">' + who + '</span></header>' +
+      (S.msg ? '<div role="status" class="msg ' + S.msgType + '">' + esc(S.msg) + '</div>' : '');
+  }
+
+  function lab() {
+    var r = recipe();
+    if (!r) return '<div class="wrap"><p class="muted">Chưa có màu nền nào trong bảng màu.</p></div>';
+    var baseHtml = bases().map(function (b) {
+      var on = b._id === S.baseId;
+      return '<button type="button" class="base' + (on ? ' on' : '') + '" aria-pressed="' + on + '" data-act="base" data-v="' + esc(b._id) + '">' +
+        '<span class="dot" aria-hidden="true" style="width:44px;height:44px;background:' + esc(b.hex) + '"></span><span class="t">' + esc(b.title) + '</span></button>';
+    }).join('');
+    var mixHtml = tones().map(function (t) {
+      var v = S.mixes[t._id] || 0;
+      var opts = [0, 10, 20, 30].map(function (n) { return '<option value="' + n + '"' + (n === v ? ' selected' : '') + '>' + n + '%</option>'; }).join('');
+      return '<div class="mixrow' + (v > 0 ? ' on' : '') + '"><span class="dot" aria-hidden="true" style="width:30px;height:30px;background:' + esc(t.hex) + '"></span>' +
+        '<label for="mix-' + esc(t._id) + '">' + esc(t.title) + '</label><select id="mix-' + esc(t._id) + '" data-mix="' + esc(t._id) + '">' + opts + '</select></div>';
+    }).join('');
+    var intHtml = INTENSITIES.map(function (i) {
+      var on = i.key === S.intensity;
+      return '<button type="button" class="segb' + (on ? ' on' : '') + '" aria-pressed="' + on + '" data-act="intensity" data-v="' + i.key + '"><b>' + i.title + '</b><small>' + i.desc + '</small></button>';
+    }).join('');
+    var finHtml = S.finishes.map(function (f) {
+      var on = f.key === S.finish;
+      return '<button type="button" class="segb' + (on ? ' on' : '') + '" aria-pressed="' + on + '" data-act="finish" data-v="' + esc(f.key) + '"><b>' + esc(f.title) + '</b><small>' + esc(f.description) + '</small></button>';
+    }).join('');
+    var satin = S.finish === 'satin', gloss = S.finish === 'gloss';
+    var editing = S.designs.filter(function (d) { return d.id === S.editingId; })[0];
+
+    return '<main class="wrap"><h1 class="serif">Tự phối màu son của riêng bạn</h1>' +
+      '<p class="muted" style="margin:0 0 22px">Chọn màu nền, phối thêm tông màu, chỉnh độ đậm nhạt và chất son. Màu mô phỏng cập nhật ngay.</p>' +
+      '<div class="cols"><section class="ctrl" aria-label="Bảng điều khiển">' +
+      '<div class="card"><h2>1. Chọn màu nền</h2><div class="grid-base">' + baseHtml + '</div></div>' +
+      '<div class="card"><h2 style="margin-bottom:4px">2. Phối thêm màu</h2><p class="muted" style="margin:0 0 12px;font-size:13px">Mỗi màu 0–30%, tổng tối đa 50%. Phần còn lại là màu nền.</p>' + mixHtml +
+      '<div style="margin-top:12px"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px"><span>Tổng màu phối</span><b>' + r.total + '% / 50%</b></div>' +
+      '<div class="bar" aria-hidden="true"><div style="width:' + Math.round(r.total / MAX_MIX * 100) + '%"></div></div>' +
+      (S.error ? '<p role="alert" class="err">' + esc(S.error) + '</p>' : '') + '</div></div>' +
+      '<div class="two"><div class="card"><h2>3. Độ đậm nhạt</h2><div class="seg">' + intHtml + '</div></div>' +
+      '<div class="card"><h2>4. Chất son</h2><div class="seg">' + finHtml + '</div></div></div>' +
+      '</section>' +
+      '<aside class="prev" aria-label="Màu son mô phỏng"><div class="stage">' +
+      '<div class="lip" role="img" aria-label="Thỏi son mô phỏng màu ' + r.hex + '"><div class="tip" style="background:' + r.hex + '"></div>' +
+      (satin ? '<div class="ov satin"></div>' : '') + (gloss ? '<div class="ov gloss"></div>' : '') +
+      '<div class="sleeve"></div><div class="case"></div></div>' +
+      '<div style="width:100%;max-width:300px"><div class="muted" style="font-size:12px;text-align:center;margin-bottom:6px">Vệt son trên da</div>' +
+      '<div class="skin"><div class="stripe" style="background:' + r.hex + '">' + (satin ? '<div class="s1"></div>' : '') + (gloss ? '<div class="s2"></div>' : '') + '</div></div></div></div>' +
+      '<div style="display:flex;align-items:center;gap:14px"><span class="dot" aria-hidden="true" style="width:44px;height:44px;border-radius:12px;background:' + r.hex + '"></span>' +
+      '<div><div style="font-size:22px;font-weight:700">' + r.hex + '</div><div class="muted" style="font-size:13px">Chất son: ' + esc(r.fin.title) + ' · Độ đậm: ' + r.inten.title + '</div></div></div>' +
+      '<div class="recipe"><b>Công thức:</b> ' + esc(r.text) + '</div>' +
+      '<div class="price"><span class="muted">Giá tham khảo</span><b>' + vnd(r.price) + '</b></div>' +
+      (editing ? '<div class="editing"><span>Đang sửa: <b>' + esc(editing.title) + '</b></span><button type="button" class="btn line sm" data-act="newDesign">Tạo màu mới</button></div>' : '') +
+      '<div class="field"><label for="lipNameInput">Tên màu son của bạn</label><input id="lipNameInput" type="text" maxlength="40" placeholder="Ví dụ: Hồng đào ngày hè" value="' + esc(S.name) + '"></div>' +
+      '<div class="row"><button type="button" class="btn" data-act="save"' + (S.busy === 'save' ? ' disabled' : '') + '>' + (S.busy === 'save' ? 'Đang lưu…' : (editing ? 'Cập nhật thiết kế' : 'Lưu thiết kế')) + '</button>' +
+      '<button type="button" class="btn line" data-act="orderLab">Đặt son màu này</button></div>' +
+      '<p class="muted" style="margin:0;font-size:12px">Lưu và đặt son bằng tài khoản Veloura của bạn. Thanh toán tiền mặt khi nhận hàng.</p>' +
+      '</aside></div></main>';
+  }
+
+  function loginBox(text) {
+    return '<div class="card empty"><p style="margin:0">' + text + '</p><button type="button" class="btn" data-act="login">Đăng nhập / Đăng ký</button><p class="muted" style="margin:0;font-size:12px">Dùng chung tài khoản với website Veloura.</p></div>';
+  }
+
+  function mine() {
+    var body;
+    if (!S.loggedIn) body = loginBox('Đăng nhập để xem các màu son bạn đã lưu.');
+    else if (!S.designs.length) body = '<div class="card empty"><p style="margin:0">Bạn chưa có thiết kế nào.</p><button type="button" class="btn" data-act="tab" data-v="lab">Bắt đầu phối màu</button></div>';
+    else body = '<div class="cards">' + S.designs.map(function (d) {
+      return '<article class="dcard"><div class="sw" aria-hidden="true" style="background:' + esc(d.resultHex) + '"></div><div class="bd">' +
+        '<h2 style="margin:0">' + esc(d.title) + '</h2><div style="font-size:13px;font-weight:600">' + esc(d.resultHex) + ' · ' + esc(d.finishTitle) + '</div>' +
+        '<div class="muted" style="font-size:12px">' + esc(d.recipeText) + '</div></div><div class="ac">' +
+        '<button type="button" class="btn line sm" data-act="open" data-v="' + esc(d.id) + '">Mở lại</button>' +
+        '<button type="button" class="btn sm" data-act="orderDesign" data-v="' + esc(d.id) + '">Đặt son</button>' +
+        '<button type="button" class="btn danger sm" data-act="remove" data-v="' + esc(d.id) + '" aria-label="Xóa ' + esc(d.title) + '">Xóa</button></div></article>';
+    }).join('') + '</div>';
+    return '<main class="wrap"><h1 class="serif">Son của tôi</h1><p class="muted" style="margin:0 0 20px">Các màu son bạn đã lưu. Mở lại để chỉnh sửa hoặc đặt son ngay.</p>' + body + '</main>';
+  }
+
+  function orders() {
+    var body;
+    if (!S.loggedIn) body = loginBox('Đăng nhập để xem các đơn đặt son của bạn.');
+    else if (!S.orders.length) body = '<div class="card empty"><p style="margin:0">Bạn chưa gửi yêu cầu đặt son nào.</p><button type="button" class="btn" data-act="tab" data-v="lab">Phối màu và đặt son</button></div>';
+    else body = '<div style="display:flex;flex-direction:column;gap:16px">' + S.orders.map(function (o) {
+      var idx = STEPS.indexOf(o.status);
+      var chip = CHIP[o.status] || ['#EFEAEA', 'var(--muted)'];
+      var steps = STEPS.map(function (label, i) {
+        return '<div class="step' + (i <= idx ? ' on' : '') + (i === idx ? ' cur' : '') + '"><i>' + (i + 1) + '</i><span>' + label + '</span></div>';
+      }).join('');
+      var prog = idx >= 0
+        ? '<div class="prog" role="img" aria-label="Tiến trình đơn: ' + esc(o.status) + '"><div class="track" aria-hidden="true"><div style="width:' + Math.round(Math.max(idx, 0) / 3 * 100) + '%"></div></div><div class="steps">' + steps + '</div></div>'
+        : '<div class="recipe">Đơn này đã bị hủy.</div>';
+      return '<article class="ocard"><div class="ohead">' +
+        '<span class="dot" aria-hidden="true" style="width:64px;height:64px;border-radius:16px;background:' + esc(o.resultHex) + '"></span>' +
+        '<div style="flex:1 1 260px;min-width:0"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><h2 style="margin:0;font-size:18px">' + esc(o.title) + '</h2>' +
+        '<span class="chip" style="background:' + chip[0] + ';color:' + chip[1] + '">' + esc(o.status) + '</span></div>' +
+        '<div style="font-size:13px">' + esc(o.resultHex) + ' · ' + esc(o.quantity) + ' thỏi · Mã đơn ' + esc(o.orderCode) + '</div>' +
+        '<div class="muted" style="font-size:12px">' + esc(o.recipeText) + '</div><div class="muted" style="font-size:12px">Đặt lúc ' + esc(o.createdAt) + '</div></div>' +
+        '<div style="text-align:right"><div class="muted" style="font-size:12px">Tổng tiền (COD)</div><div style="font-size:20px;font-weight:700;color:var(--primary)">' + vnd(o.unitPrice * o.quantity) + '</div></div></div>' +
+        prog +
+        (o.adminNote ? '<div class="note"><b>Ghi chú từ shop:</b> ' + esc(o.adminNote) + '</div>' : '') +
+        (o.status === 'Mới' ? '<div style="display:flex;justify-content:flex-end"><button type="button" class="btn danger sm" data-act="cancelOrder" data-v="' + esc(o.id) + '">Hủy đơn</button></div>' : '') +
+        '</article>';
+    }).join('') + '</div>';
+    return '<main class="wrap" style="max-width:1000px"><h1 class="serif">Đơn đặt son của tôi</h1><p class="muted" style="margin:0 0 20px">Theo dõi trạng thái các yêu cầu đặt son. Đơn còn “Mới” có thể hủy.</p>' + body + '</main>';
+  }
+
+  function modal() {
+    if (!S.orderOpen || !S.draft) return '';
+    var f = S.form, qty = parseInt(f.quantity, 10) || 1;
+    var qOpts = [1, 2, 3, 4, 5].map(function (n) { return '<option value="' + n + '"' + (String(n) === f.quantity ? ' selected' : '') + '>' + n + '</option>'; }).join('');
+    function input(id, key, label, type, ph) {
+      return '<div class="field"><label for="' + id + '">' + label + '</label><input id="' + id + '" type="' + type + '" data-form="' + key + '" placeholder="' + (ph || '') + '" value="' + esc(f[key]) + '"></div>';
+    }
+    return '<div class="modal"><div class="dialog" role="dialog" aria-modal="true" aria-label="Gửi yêu cầu đặt son">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h2 class="serif" style="margin:0;font-size:24px;color:var(--ink)">Gửi yêu cầu đặt son</h2>' +
+      '<button type="button" class="x" data-act="closeOrder" aria-label="Đóng"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
+      '<div style="display:flex;gap:12px;align-items:center;background:var(--bg);border-radius:14px;padding:12px"><span class="dot" aria-hidden="true" style="width:52px;height:52px;border-radius:12px;background:' + esc(S.draft.hex) + '"></span>' +
+      '<div><b>' + esc(S.draft.design.title) + ' · ' + esc(S.draft.hex) + '</b><div class="muted" style="font-size:12px">' + esc(S.draft.text) + '</div></div></div>' +
+      input('lipCustomerName', 'customerName', 'Họ tên', 'text') +
+      input('lipPhone', 'phone', 'Số điện thoại', 'tel', '0901234567') +
+      input('lipAddress', 'address', 'Địa chỉ nhận hàng', 'text') +
+      '<div style="display:flex;gap:12px;flex-wrap:wrap"><div class="field" style="flex:0 0 120px"><label for="lipQty">Số lượng</label><select id="lipQty">' + qOpts + '</select></div>' +
+      '<div style="flex:1 1 200px">' + input('lipNote', 'note', 'Ghi chú (không bắt buộc)', 'text') + '</div></div>' +
+      (S.orderError ? '<p role="alert" class="err" style="margin:0">' + esc(S.orderError) + '</p>' : '') +
+      '<div class="price" style="border-top:1px solid var(--line);padding-top:12px"><span class="muted">Tạm tính (' + qty + ' thỏi)</span><b>' + vnd(S.draft.price * qty) + '</b></div>' +
+      '<button type="button" class="btn" data-act="submitOrder"' + (S.busy === 'order' ? ' disabled' : '') + '>' + (S.busy === 'order' ? 'Đang gửi…' : 'Gửi yêu cầu') + '</button>' +
+      '<p class="muted" style="margin:0;font-size:12px;text-align:center">Shop sẽ gọi xác nhận trước khi pha son. Thanh toán khi nhận hàng.</p></div></div>';
+  }
+
+  function render() {
+    var app = document.getElementById('app');
+    if (!S.ready) { app.innerHTML = '<p class="wrap muted">Đang tải bảng màu…</p>'; return; }
+    var view = S.tab === 'mine' ? mine() : S.tab === 'orders' ? orders() : lab();
+    app.innerHTML = header() + view + modal();
+  }
+
+  // Báo cho code trang biết iframe đã sẵn sàng nhận dữ liệu
+  send('ready');
+})();
+</script>
+</body>
+</html>

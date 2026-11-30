@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quản trị My Lip Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Cormorant+Garamond:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ===== GIAO DIỆN QUẢN TRỊ MY LIP LAB – cùng bộ màu với trang khách ===== */
+:root{
+  --primary:#3E5A3B; --primary-dark:#2F4630; --ink:#2B2B28; --muted:#6B6B63;
+  --bg:#FFFFFF; --line:#E4E4DE; --line2:#CFCFC6; --soft:#EEF2EA; --stage:#F4F4F0;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Be Vietnam Pro',system-ui,sans-serif;font-size:15px;line-height:1.5}
+button,input,select{font-family:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
+.wrap{max-width:1200px;margin:0 auto;padding:24px 20px 48px}
+.serif{font-family:'Cormorant Garamond',Georgia,serif}
+.muted{color:var(--muted)}
+h1{margin:0;font-size:40px;font-weight:600;line-height:1.2}
+h2{margin:0;font-size:17px}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:20px}
+.btn{min-height:44px;border-radius:999px;border:none;background:var(--primary);color:#fff;font-size:14px;font-weight:600;padding:0 18px}
+.btn.line{background:#fff;border:1px solid var(--line2);color:var(--primary)}
+.btn.sm{min-height:40px;border-radius:10px;padding:0 14px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:22px}
+.kpi{background:var(--stage);border-radius:14px;padding:16px}
+.kpi .l{font-size:13px;color:var(--muted)}.kpi .v{font-size:28px;font-weight:700}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.pill{min-height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--line2);background:#fff;color:var(--primary);font-size:14px;font-weight:600}
+.pill.on{background:var(--primary);border-color:var(--primary);color:#fff}
+.pill.sm{min-height:36px;font-weight:500;font-size:13px}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+input[type=search],input[type=text],select{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line2);background:#fff;font-size:14px;color:var(--ink)}
+input[type=search]{min-width:260px}
+.list{display:flex;flex-direction:column;gap:12px}
+.ord{border:1px solid var(--line);border-radius:16px;padding:16px;display:grid;grid-template-columns:64px minmax(0,1.4fr) minmax(0,1.2fr) minmax(220px,1fr);gap:16px;align-items:start}
+.ord.dirty{border-color:var(--primary);background:var(--soft)}
+.sw{width:64px;height:64px;border-radius:14px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.chip{display:inline-block;font-size:12px;font-weight:600;padding:2px 10px;border-radius:999px}
+.small{font-size:13px}.xs{font-size:12px}
+.ctl{display:flex;flex-direction:column;gap:8px}
+.ctl label{font-size:12px;font-weight:600;color:var(--muted)}
+.empty{padding:32px;text-align:center;color:var(--muted);border:1px dashed var(--line2);border-radius:16px}
+.msg{padding:12px 16px;border-radius:12px;font-weight:500;margin-bottom:14px}
+.msg.ok{background:#EAF4EC;color:#1F5130}.msg.warn{background:#FFF3E0;color:#6B3A00}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.dcard{border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.dcard .top{height:72px}.dcard .bd{padding:14px;display:flex;flex-direction:column;gap:4px}
+.top3{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+.pager{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin-top:14px}
+.top3 span{background:var(--stage);border-radius:999px;padding:6px 14px;font-size:13px}
+@media (max-width:860px){.ord{grid-template-columns:64px minmax(0,1fr)}.ord .ctl,.ord .cust{grid-column:1 / -1}}
+</style>
+</head>
+<body>
+<div id="app"><p class="wrap muted">Đang tải dữ liệu quản trị…</p></div>
+<script>
+(function () {
+  var STATUSES = ['Mới', 'Đã xác nhận', 'Đang pha', 'Đã giao', 'Hủy'];
+  var CHIP = { 'Mới': ['#FDECEE', '#8A1024'], 'Đã xác nhận': ['#FFF3E0', '#6B3A00'], 'Đang pha': ['#FFF3E0', '#6B3A00'], 'Đã giao': ['#EAF4EC', '#1F5130'], 'Hủy': ['#EFEAEA', '#4A3A3D'] };
+
+  var PAGE_SIZE = 5; // số đơn mỗi trang
+  var S = { page: 1, ready: false, denied: '', tab: 'orders', filter: 'all', search: '', orders: [], designs: [], edits: {}, saving: '', msg: '', msgType: 'ok' };
+
+  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function vnd(n) { return (Number(n) || 0).toLocaleString('vi-VN') + 'đ'; }
+  function send(type, data) { window.parent.postMessage(JSON.stringify(Object.assign({ type: type }, data || {})), '*'); }
+  var t;
+  function flash(text, type) { S.msg = text; S.msgType = type || 'ok'; render(); clearTimeout(t); t = setTimeout(function () { S.msg = ''; render(); }, 4000); }
+
+  // ---------- Nhận dữ liệu từ code trang ----------
+  window.addEventListener('message', function (e) {
+    var m; try { m = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch (err) { return; }
+    if (!m || !m.type) return;
+    if (m.type === 'data') {
+      S.ready = true; S.denied = ''; S.orders = m.orders || []; S.designs = m.designs || [];
+      // Bỏ các chỉnh sửa của đơn đã lưu xong
+      Object.keys(S.edits).forEach(function (id) { if (!S.orders.some(function (o) { return o.id === id; })) delete S.edits[id]; });
+      render();
+    } else if (m.type === 'denied') {
+      S.ready = true; S.denied = m.message; render();
+    } else if (m.type === 'result') {
+      S.saving = '';
+      if (m.ok) delete S.edits[m.id];
+      flash(m.message, m.ok ? 'ok' : 'warn');
+    }
+  });
+
+  // ---------- Thống kê ----------
+  function stats() {
+    var c = function (list) { return S.orders.filter(function (o) { return list.indexOf(o.status) >= 0; }).length; };
+    var revenue = S.orders.filter(function (o) { return o.status === 'Đã giao'; })
+      .reduce(function (a, o) { return a + o.unitPrice * o.quantity; }, 0);
+    return { newC: c(['Mới']), doing: c(['Đã xác nhận', 'Đang pha']), done: c(['Đã giao']), cancel: c(['Hủy']), revenue: revenue };
+  }
+
+  function filteredOrders() {
+    var q = S.search.trim().toLowerCase();
+    return S.orders.filter(function (o) {
+      if (S.filter !== 'all' && o.status !== S.filter) return false;
+      if (!q) return true;
+      return (o.orderCode + ' ' + o.customerName + ' ' + o.phone + ' ' + o.title).toLowerCase().indexOf(q) >= 0;
+    });
+  }
+
+  // ---------- Thao tác ----------
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest('[data-act]'); if (!el) return;
+    var act = el.dataset.act, v = el.dataset.v;
+    if (act === 'tab') { S.tab = v; render(); }
+    if (act === 'filter') { S.filter = v; S.page = 1; render(); }
+    if (act === 'page') { S.page = parseInt(v, 10) || 1; renderList(); window.scrollTo(0, 0); }
+    if (act === 'refresh') { send('refresh'); flash('Đang tải lại dữ liệu…', 'ok'); }
+    if (act === 'save') {
+      var o = S.orders.filter(function (x) { return x.id === v; })[0]; if (!o) return;
+      var ed = S.edits[v] || {};
+      S.saving = v; render();
+      send('update', { id: v, status: ed.status || o.status, adminNote: ed.adminNote != null ? ed.adminNote : o.adminNote });
+    }
+  });
+  document.addEventListener('change', function (e) {
+    var el = e.target;
+    if (el.dataset.status) { (S.edits[el.dataset.status] = S.edits[el.dataset.status] || {}).status = el.value; markDirty(el.dataset.status); }
+  });
+  document.addEventListener('input', function (e) {
+    var el = e.target;
+    if (el.id === 'search') { S.search = el.value; S.page = 1; renderList(); }   // chỉ vẽ lại danh sách, giữ con trỏ
+    if (el.dataset.note) { (S.edits[el.dataset.note] = S.edits[el.dataset.note] || {}).adminNote = el.value; markDirty(el.dataset.note); }
+  });
+  function markDirty(id) { var card = document.getElementById('ord-' + id); if (card) card.classList.add('dirty'); }
+
+  // ---------- Vẽ giao diện ----------
+  function orderCard(o) {
+    var ed = S.edits[o.id] || {};
+    var status = ed.status || o.status;
+    var note = ed.adminNote != null ? ed.adminNote : o.adminNote;
+    var chip = CHIP[o.status] || ['#EFEAEA', '#4A3A3D'];
+    var opts = STATUSES.map(function (s) { return '<option' + (s === status ? ' selected' : '') + '>' + s + '</option>'; }).join('');
+    return '<article class="ord' + (S.edits[o.id] ? ' dirty' : '') + '" id="ord-' + esc(o.id) + '">' +
+      '<span class="sw" aria-hidden="true" style="background:' + esc(o.resultHex) + '"></span>' +
+      '<div><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><h2>' + esc(o.title) + '</h2>' +
+      '<span class="chip" style="background:' + chip[0] + ';color:' + chip[1] + '">' + esc(o.status) + '</span></div>' +
+      '<div class="small"><b>' + esc(o.orderCode) + '</b> · ' + esc(o.resultHex) + ' · ' + esc(o.quantity) + ' thỏi · <b>' + vnd(o.unitPrice * o.quantity) + '</b></div>' +
+      '<div class="xs muted">' + esc(o.recipeText) + '</div><div class="xs muted">Đặt lúc ' + esc(o.createdAt) + '</div></div>' +
+      '<div class="cust"><div class="small"><b>' + esc(o.customerName) + '</b> · <a href="tel:' + esc(o.phone) + '">' + esc(o.phone) + '</a></div>' +
+      '<div class="xs muted">' + esc(o.address) + '</div>' + (o.note ? '<div class="xs">Khách ghi chú: ' + esc(o.note) + '</div>' : '') + '</div>' +
+      '<div class="ctl"><label for="st-' + esc(o.id) + '">Trạng thái</label><select id="st-' + esc(o.id) + '" data-status="' + esc(o.id) + '">' + opts + '</select>' +
+      '<label for="nt-' + esc(o.id) + '">Ghi chú gửi khách</label><input id="nt-' + esc(o.id) + '" type="text" maxlength="200" data-note="' + esc(o.id) + '" placeholder="VD: Giao ngày 5/12" value="' + esc(note) + '">' +
+      '<button type="button" class="btn sm" data-act="save" data-v="' + esc(o.id) + '"' + (S.saving === o.id ? ' disabled' : '') + '>' + (S.saving === o.id ? 'Đang lưu…' : 'Lưu thay đổi') + '</button></div>' +
+      '</article>';
+  }
+
+  function renderList() {
+    var box = document.getElementById('list'); if (!box) return;
+    var list = filteredOrders();
+    if (!list.length) { box.innerHTML = '<div class="empty">Không có đơn nào phù hợp.</div>'; return; }
+    var pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+    if (S.page > pages) S.page = pages;
+    var start = (S.page - 1) * PAGE_SIZE;
+    var pager = '';
+    if (pages > 1) {
+      for (var i = 1; i <= pages; i++) {
+        pager += '<button type="button" class="pill sm' + (i === S.page ? ' on' : '') + '" data-act="page" data-v="' + i + '" aria-label="Trang ' + i + '">' + i + '</button>';
+      }
+      pager = '<div class="pager"><span class="xs muted">Đơn ' + (start + 1) + '–' + Math.min(start + PAGE_SIZE, list.length) + ' / ' + list.length + '</span>' + pager + '</div>';
+    }
+    box.innerHTML = list.slice(start, start + PAGE_SIZE).map(orderCard).join('') + pager;
+  }
+
+  function ordersView() {
+    var counts = { all: S.orders.length };
+    STATUSES.forEach(function (s) { counts[s] = S.orders.filter(function (o) { return o.status === s; }).length; });
+    var chips = [['all', 'Tất cả']].concat(STATUSES.map(function (s) { return [s, s]; })).map(function (f) {
+      return '<button type="button" class="pill sm' + (S.filter === f[0] ? ' on' : '') + '" data-act="filter" data-v="' + f[0] + '">' + f[1] + ' (' + counts[f[0]] + ')</button>';
+    }).join('');
+    return '<div class="tools"><div class="tabs" style="margin:0">' + chips + '</div>' +
+      '<input id="search" type="search" placeholder="Tìm mã đơn, tên, số điện thoại" aria-label="Tìm đơn" value="' + esc(S.search) + '"></div>' +
+      '<div class="list" id="list"></div>';
+  }
+
+  function designsView() {
+    if (!S.designs.length) return '<div class="empty">Chưa có khách nào lưu thiết kế.</div>';
+    var count = {};
+    S.designs.forEach(function (d) { count[d.baseTitle] = (count[d.baseTitle] || 0) + 1; });
+    var top = Object.keys(count).sort(function (a, b) { return count[b] - count[a]; }).slice(0, 3)
+      .map(function (k) { return '<span>' + esc(k) + ': <b>' + count[k] + '</b></span>'; }).join('');
+    return '<div class="small muted" style="margin-bottom:8px">Màu nền được chọn nhiều nhất</div><div class="top3">' + top + '</div>' +
+      '<div class="small muted" style="margin-bottom:8px">' + (S.designs.length > 12 ? '12 thiết kế mới nhất / tổng ' + S.designs.length : 'Tất cả ' + S.designs.length + ' thiết kế') + '</div>' +
+      '<div class="cards">' + S.designs.slice(0, 12).map(function (d) {
+        return '<article class="dcard"><div class="top" aria-hidden="true" style="background:' + esc(d.resultHex) + '"></div><div class="bd">' +
+          '<h2>' + esc(d.title) + '</h2><div class="small"><b>' + esc(d.resultHex) + '</b> · ' + esc(d.finishTitle) + '</div>' +
+          '<div class="xs muted">' + esc(d.recipeText) + '</div><div class="xs muted">Lưu lúc ' + esc(d.createdAt) + '</div></div></article>';
+      }).join('') + '</div>';
+  }
+
+  function render() {
+    var app = document.getElementById('app');
+    if (!S.ready) { app.innerHTML = '<p class="wrap muted">Đang tải dữ liệu quản trị…</p>'; return; }
+    if (S.denied) { app.innerHTML = '<div class="wrap"><div class="empty">' + esc(S.denied) + '</div></div>'; return; }
+    var st = stats();
+    app.innerHTML = '<main class="wrap">' +
+      '<div class="head"><div><h1 class="serif">Quản trị My Lip Lab</h1><div class="muted small">Quản lý yêu cầu đặt son và thiết kế khách đã lưu</div></div>' +
+      '<button type="button" class="btn line" data-act="refresh">Tải lại dữ liệu</button></div>' +
+      (S.msg ? '<div role="status" class="msg ' + S.msgType + '">' + esc(S.msg) + '</div>' : '') +
+      '<div class="kpis">' +
+      '<div class="kpi"><div class="l">Yêu cầu mới</div><div class="v" style="color:#A3122A">' + st.newC + '</div></div>' +
+      '<div class="kpi"><div class="l">Đang xử lý</div><div class="v" style="color:#7A4100">' + st.doing + '</div></div>' +
+      '<div class="kpi"><div class="l">Đã giao</div><div class="v" style="color:#1F5130">' + st.done + '</div></div>' +
+      '<div class="kpi"><div class="l">Đã hủy</div><div class="v">' + st.cancel + '</div></div>' +
+      '<div class="kpi"><div class="l">Doanh thu (đơn đã giao)</div><div class="v" style="font-size:22px">' + vnd(st.revenue) + '</div></div>' +
+      '<div class="kpi"><div class="l">Thiết kế khách lưu</div><div class="v">' + S.designs.length + '</div></div></div>' +
+      '<div class="tabs"><button type="button" class="pill' + (S.tab === 'orders' ? ' on' : '') + '" data-act="tab" data-v="orders">Yêu cầu đặt son</button>' +
+      '<button type="button" class="pill' + (S.tab === 'designs' ? ' on' : '') + '" data-act="tab" data-v="designs">Thiết kế khách lưu</button></div>' +
+      (S.tab === 'orders' ? ordersView() : designsView()) + '</main>';
+    if (S.tab === 'orders') renderList();
+  }
+
+  send('ready');
+})();
+</script>
+</body>
+</html>
