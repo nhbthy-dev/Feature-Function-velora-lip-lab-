@@ -8,7 +8,9 @@
 import wixData from 'wix-data';
 import { authentication, currentMember } from 'wix-members-frontend';
 import { loadCatalog, buildRecipe, BASE_PRICE } from 'public/lipMix.js';
+import wixEcomFrontend from 'wix-ecom-frontend';
 import { submitLipOrder, getMyLipOrders, cancelMyLipOrder } from 'backend/lipLab.web';
+import { addLipToCart } from 'backend/shop.web';
 
 const DESIGNS = 'LipDesigns';
 const MAX_DESIGNS = 20;
@@ -73,6 +75,8 @@ async function handleMessage(raw) {
       // Mở hộp đăng nhập/đăng ký CỦA WEBSITE (cùng tài khoản thành viên)
       case 'login': authentication.promptLogin({ mode: 'login' }); break;
       case 'saveDesign': await saveDesign(msg.design || {}); break;
+      case 'addToCart': await addToCart(msg); break;
+      case 'goCart': wixEcomFrontend.navigateToCartPage(); break;
       case 'deleteDesign': await deleteDesign(msg.id); break;
       case 'submitOrder': await submitOrder(msg.order || {}); break;
       case 'cancelOrder': await cancelOrder(msg.id); break;
@@ -87,18 +91,19 @@ async function handleMessage(raw) {
 // ---------- Thiết kế (LipDesigns) ----------
 // Collection có quyền "Site member author" nên code trang đọc/ghi trực tiếp:
 // Wix tự đảm bảo mỗi khách chỉ thấy và sửa thiết kế của mình.
-async function saveDesign(d) {
-  if (!authentication.loggedIn()) return reply('saveDesign', false, 'Vui lòng đăng nhập để lưu thiết kế.');
+// Lưu (thêm mới hoặc cập nhật) 1 thiết kế, trả về { ok, id, title, message }
+async function storeDesign(d) {
+  if (!authentication.loggedIn()) return { ok: false, message: 'Vui lòng đăng nhập để lưu thiết kế.' };
 
   const title = String(d.title || '').trim().slice(0, 40);
-  if (!title) return reply('saveDesign', false, 'Hãy đặt tên cho màu son trước khi lưu.');
+  if (!title) return { ok: false, message: 'Hãy đặt tên cho màu son trước khi lưu.' };
 
   const recipe = buildRecipe(catalog.palette, catalog.finishes, d);
-  if (recipe.error) return reply('saveDesign', false, recipe.error);
+  if (recipe.error) return { ok: false, message: recipe.error };
 
   if (!d.id) {
     const count = await wixData.query(DESIGNS).count();
-    if (count >= MAX_DESIGNS) return reply('saveDesign', false, 'Mỗi tài khoản lưu tối đa 20 thiết kế.');
+    if (count >= MAX_DESIGNS) return { ok: false, message: 'Mỗi tài khoản lưu tối đa 20 thiết kế.' };
   }
 
   const item = {
@@ -114,7 +119,29 @@ async function saveDesign(d) {
     : await wixData.insert(DESIGNS, item);
 
   await sendDesigns();
-  reply('saveDesign', true, d.id ? `Đã cập nhật “${title}”.` : `Đã lưu “${title}” vào Son của tôi.`, { id: saved._id });
+  return { ok: true, id: saved._id, title, message: d.id ? `Đã cập nhật “${title}”.` : `Đã lưu “${title}” vào Son của tôi.` };
+}
+
+async function saveDesign(d) {
+  const r = await storeDesign(d);
+  reply('saveDesign', r.ok, r.message, r.ok ? { id: r.id } : {});
+}
+
+// ---------- Thêm son tự phối vào GIỎ HÀNG CHUNG ----------
+// Từ màn phối màu: lưu thiết kế trước (để có mã thiết kế), rồi gọi backend bỏ vào giỏ Wix.
+// Từ "Son của tôi": đã có mã thiết kế, bỏ thẳng vào giỏ.
+async function addToCart(msg) {
+  if (!authentication.loggedIn()) return reply('addToCart', false, 'Vui lòng đăng nhập để thêm son vào giỏ.');
+  let designId = msg.designId;
+  if (!designId) {
+    const saved = await storeDesign(msg.design || {});
+    if (!saved.ok) return reply('addToCart', false, saved.message);
+    designId = saved.id;
+  }
+  const res = await addLipToCart(designId, 1);
+  if (!res.ok) return reply('addToCart', false, res.message);
+  wixEcomFrontend.refreshCart();   // cập nhật số trên icon giỏ hàng ở header
+  reply('addToCart', true, res.message, { id: designId });
 }
 
 async function deleteDesign(id) {

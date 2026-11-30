@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Đặt hàng – Veloura</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Cormorant+Garamond:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ===== TRANG ĐẶT HÀNG VELOURA – cùng bộ màu với My Lip Lab ===== */
+:root{--primary:#3E5A3B;--primary-dark:#2F4630;--ink:#2B2B28;--muted:#6B6B63;--line:#E4E4DE;--line2:#CFCFC6;--soft:#EEF2EA;--stage:#F4F4F0}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:var(--ink);font-family:'Be Vietnam Pro',system-ui,sans-serif;font-size:15px;line-height:1.5}
+button,input{font-family:inherit}button{cursor:pointer}button:disabled{opacity:.6;cursor:wait}
+:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
+.wrap{max-width:1100px;margin:0 auto;padding:28px 20px 48px}
+h1{margin:0 0 18px;font-family:'Cormorant Garamond',Georgia,serif;font-size:40px;font-weight:600}
+h2{margin:0 0 12px;font-size:17px}
+.muted{color:var(--muted)}.small{font-size:13px}.xs{font-size:12px}
+.cols{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-start}
+.card{border:1px solid var(--line);border-radius:18px;padding:20px}
+.form{flex:999 1 420px;min-width:0;display:flex;flex-direction:column;gap:12px}
+.sum{flex:1 1 340px;min-width:0;display:flex;flex-direction:column;gap:10px}
+.field{display:flex;flex-direction:column;gap:6px}.field label{font-size:14px;font-weight:600}
+input{min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line2);font-size:15px;color:var(--ink)}
+.line{display:flex;gap:10px;align-items:center}
+.thumb{width:48px;height:48px;border-radius:10px;background:var(--stage);flex:none;object-fit:cover}
+.lip{display:inline-block;margin-top:2px;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--primary);color:#fff}
+.err{color:#A3122A;font-weight:600;font-size:13px}
+.row{display:flex;justify-content:space-between;gap:10px}
+.total{border-top:1px solid var(--line);padding-top:10px;font-size:18px}
+.btn{min-height:48px;border-radius:999px;border:none;background:var(--primary);color:#fff;font-size:15px;font-weight:600;padding:0 20px}
+.btn.line2{background:#fff;border:1px solid var(--line2);color:var(--primary)}
+.cod{padding:12px;border-radius:12px;background:var(--soft);font-size:14px}
+.center{text-align:center;padding:40px 20px;display:flex;flex-direction:column;align-items:center;gap:12px}
+.ok{width:64px;height:64px;border-radius:50%;background:var(--soft);display:flex;align-items:center;justify-content:center}
+</style>
+</head>
+<body>
+<div id="app"><p class="wrap muted">Đang tải giỏ hàng…</p></div>
+<script>
+(function () {
+  var S = { ready: false, loggedIn: false, memberName: '', summary: null, form: { customerName: '', phone: '', address: '', note: '' }, error: '', busy: false, done: null };
+
+  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function vnd(n) { return (Number(n) || 0).toLocaleString('vi-VN') + 'đ'; }
+  function send(type, data) { window.parent.postMessage(JSON.stringify(Object.assign({ type: type }, data || {})), '*'); }
+
+  window.addEventListener('message', function (e) {
+    var m; try { m = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch (err) { return; }
+    if (!m || !m.type) return;
+    if (m.type === 'init') {
+      S.ready = true; S.loggedIn = !!m.loggedIn; S.memberName = m.memberName || ''; S.summary = m.summary; S.busy = false;
+      if (!S.form.customerName && S.memberName && S.memberName.indexOf('@') < 0) S.form.customerName = S.memberName;
+      render();
+    }
+    if (m.type === 'error') { S.busy = false; S.error = m.message; render(); }
+    if (m.type === 'done') { S.busy = false; S.done = { code: m.orderCode, total: m.total }; render(); }
+  });
+
+  document.addEventListener('input', function (e) { if (e.target.dataset.f) S.form[e.target.dataset.f] = e.target.value; });
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest('[data-act]'); if (!el) return;
+    var a = el.dataset.act;
+    if (a === 'login' || a === 'goCart' || a === 'goHome' || a === 'goOrders') send(a);
+    if (a === 'submit') {
+      var f = S.form;
+      if (!f.customerName.trim()) { S.error = 'Vui lòng nhập họ tên.'; return render(); }
+      if (!/^0\d{9}$/.test(f.phone.trim())) { S.error = 'Số điện thoại gồm 10 chữ số và bắt đầu bằng 0.'; return render(); }
+      if (f.address.trim().length < 8) { S.error = 'Vui lòng nhập địa chỉ nhận hàng đầy đủ.'; return render(); }
+      S.error = ''; S.busy = true; render();
+      send('submit', { form: f });
+    }
+  });
+
+  function field(id, key, label, type, ph) {
+    return '<div class="field"><label for="' + id + '">' + label + '</label><input id="' + id + '" type="' + type + '" data-f="' + key + '" placeholder="' + (ph || '') + '" value="' + esc(S.form[key]) + '"></div>';
+  }
+
+  function render() {
+    var app = document.getElementById('app');
+    if (!S.ready) { app.innerHTML = '<p class="wrap muted">Đang tải giỏ hàng…</p>'; return; }
+
+    if (S.done) {
+      app.innerHTML = '<main class="wrap center"><div class="ok"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#3E5A3B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg></div>' +
+        '<h1 style="margin:0">Đặt hàng thành công</h1><p style="margin:0">Mã đơn <b>' + esc(S.done.code) + '</b> · Tổng <b>' + vnd(S.done.total) + '</b></p>' +
+        '<p class="muted" style="margin:0">Shop sẽ gọi xác nhận. Bạn theo dõi trạng thái ở “Đơn hàng của tôi”.</p>' +
+        '<div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><button type="button" class="btn" data-act="goOrders">Xem đơn hàng của tôi</button><button type="button" class="btn line2" data-act="goHome">Tiếp tục mua sắm</button></div></main>';
+      return;
+    }
+
+    var s = S.summary || { empty: true, lines: [], errors: [] };
+    if (s.empty) {
+      app.innerHTML = '<main class="wrap center"><h1 style="margin:0">Giỏ hàng trống</h1><p class="muted" style="margin:0">Hãy thêm sản phẩm hoặc son tự phối vào giỏ trước khi đặt hàng.</p><button type="button" class="btn" data-act="goHome">Tiếp tục mua sắm</button></main>';
+      return;
+    }
+
+    var lines = s.lines.map(function (l) {
+      var thumb = l.isLipLab
+        ? '<span class="thumb" aria-hidden="true" style="background:' + esc(l.resultHex || '#C98B7A') + '"></span>'
+        : (l.imageUrl ? '<img class="thumb" alt="" src="' + esc(l.imageUrl) + '">' : '<span class="thumb" aria-hidden="true"></span>');
+      return '<div class="line">' + thumb + '<div style="flex:1 1 auto;min-width:0"><div class="small" style="font-weight:600">' + esc(l.name) + ' × ' + l.quantity + '</div>' +
+        (l.variantName ? '<div class="xs muted">' + esc(l.variantName) + '</div>' : '') +
+        (l.isLipLab && l.recipeText ? '<div class="xs muted">' + esc(l.recipeText) + '</div>' : '') +
+        (l.isLipLab ? '<span class="lip">Son tự phối · My Lip Lab</span>' : '') +
+        (l.error ? '<div class="err">' + esc(l.error) + '</div>' : '') + '</div><b class="small">' + vnd(l.lineTotal) + '</b></div>';
+    }).join('');
+
+    var hasErr = s.errors && s.errors.length;
+    var shipHint = s.shippingFee === 0 ? 'Miễn phí giao hàng cho đơn từ 199.000đ.' : 'Mua thêm ' + vnd((s.freeshipFrom || 199000) - s.subtotal) + ' để được freeship.';
+
+    var formHtml = S.loggedIn
+      ? field('ckName', 'customerName', 'Họ tên', 'text') + field('ckPhone', 'phone', 'Số điện thoại', 'tel', '0901234567') +
+        field('ckAddr', 'address', 'Địa chỉ nhận hàng', 'text') + field('ckNote', 'note', 'Ghi chú (không bắt buộc)', 'text') +
+        '<div class="cod"><b>Thanh toán:</b> tiền mặt khi nhận hàng (COD). Shop gọi xác nhận trước khi giao.</div>' +
+        (S.error ? '<p role="alert" class="err" style="margin:0">' + esc(S.error) + '</p>' : '')
+      : '<p style="margin:0">Đăng nhập tài khoản Veloura để đặt hàng và theo dõi đơn.</p><button type="button" class="btn" data-act="login">Đăng nhập / Đăng ký</button>';
+
+    app.innerHTML = '<main class="wrap"><h1>Đặt hàng</h1><div class="cols">' +
+      '<section class="card form" aria-label="Thông tin nhận hàng"><h2>Thông tin nhận hàng</h2>' + formHtml + '</section>' +
+      '<aside class="card sum" aria-label="Tóm tắt đơn hàng"><h2>Đơn hàng</h2>' + lines +
+      '<div class="row" style="border-top:1px solid var(--line);padding-top:10px"><span>Tạm tính</span><b>' + vnd(s.subtotal) + '</b></div>' +
+      '<div class="row"><span>Phí giao hàng</span><b>' + (s.shippingFee === 0 ? 'Miễn phí' : vnd(s.shippingFee)) + '</b></div>' +
+      '<div class="xs muted">' + shipHint + '</div>' +
+      '<div class="row total"><span>Tổng cộng</span><b style="color:var(--primary-dark)">' + vnd(s.total) + '</b></div>' +
+      (hasErr ? '<p role="alert" class="err" style="margin:0">Giỏ hàng có sản phẩm cần xử lý. Hãy quay lại giỏ hàng để sửa.</p>' : '') +
+      (S.loggedIn ? '<button type="button" class="btn" data-act="submit"' + (S.busy || hasErr ? ' disabled' : '') + '>' + (S.busy ? 'Đang đặt hàng…' : 'Xác nhận đặt hàng') + '</button>' : '') +
+      '<button type="button" class="btn line2" data-act="goCart">Quay lại giỏ hàng</button></aside></div></main>';
+  }
+
+  send('ready');
+})();
+</script>
+</body>
+</html>

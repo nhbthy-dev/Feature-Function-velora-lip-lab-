@@ -176,8 +176,8 @@ select,input[type=text],input[type=tel]{min-height:44px;padding:0 12px;border-ra
     window.parent.postMessage(JSON.stringify(Object.assign({ type: type }, data || {})), '*');
   }
   var msgTimer;
-  function flash(text, type) {
-    S.msg = text; S.msgType = type || 'ok'; render();
+  function flash(text, type, showCart) {
+    S.msg = text; S.msgType = type || 'ok'; S.msgCart = !!showCart; render();
     clearTimeout(msgTimer);
     msgTimer = setTimeout(function () { S.msg = ''; render(); }, 4500);
   }
@@ -207,7 +207,8 @@ select,input[type=text],input[type=tel]{min-height:44px;padding:0 12px;border-ra
       S.orders = m.items || []; render();
     } else if (m.type === 'result') {
       S.busy = '';
-      if (m.action === 'saveDesign' && m.ok && m.data && m.data.id) S.editingId = m.data.id;
+      if ((m.action === 'saveDesign' || m.action === 'addToCart') && m.ok && m.data && m.data.id) S.editingId = m.data.id;
+      if (m.action === 'addToCart') { flash(m.message, m.ok ? 'ok' : 'warn', m.ok); return; }
       if (m.action === 'deleteDesign' && m.ok && !S.designs.some(function (d) { return d.id === S.editingId; })) S.editingId = null;
       if (m.action === 'submitOrder') {
         if (m.ok) { S.orderOpen = false; S.draft = null; S.form.note = ''; S.form.quantity = '1'; }
@@ -240,12 +241,15 @@ select,input[type=text],input[type=tel]{min-height:44px;padding:0 12px;border-ra
       S.busy = 'save'; render();
       send('saveDesign', { design: currentDesign() });
     },
+    // Thêm son đang phối vào GIỎ HÀNG CHUNG: tự lưu thiết kế rồi bỏ vào giỏ Wix
     orderLab: function () {
-      if (needLogin('Đăng nhập tài khoản Veloura để đặt son.', 'orderLab')) return;
-      var r = recipe();
-      var d = currentDesign(); d.title = d.title || 'Son chưa đặt tên';
-      openOrder(d, r.hex, r.text, r.price);
+      if (needLogin('Đăng nhập tài khoản Veloura để thêm son vào giỏ.', 'orderLab')) return;
+      var d = currentDesign(); d.title = d.title || 'Son của tôi';
+      if (!S.name.trim()) S.name = d.title;
+      S.busy = 'cart'; render();
+      send('addToCart', { design: d });
     },
+    goCart: function () { send('goCart'); },
     open: function (el) {
       var d = S.designs.filter(function (x) { return x.id === el.dataset.v; })[0]; if (!d) return;
       S.baseId = d.baseId; S.intensity = d.intensity; S.finish = d.finish; S.name = d.title; S.editingId = d.id; S.error = '';
@@ -254,8 +258,7 @@ select,input[type=text],input[type=tel]{min-height:44px;padding:0 12px;border-ra
     },
     orderDesign: function (el) {
       var d = S.designs.filter(function (x) { return x.id === el.dataset.v; })[0]; if (!d) return;
-      openOrder({ id: d.id, title: d.title, baseId: d.baseId, mixes: d.mixes, intensity: d.intensity, finish: d.finish },
-        d.resultHex, d.recipeText, S.basePrice + (findFinish(d.finish).extraPrice || 0));
+      send('addToCart', { designId: d.id });
     },
     remove: function (el) {
       var d = S.designs.filter(function (x) { return x.id === el.dataset.v; })[0]; if (!d) return;
@@ -314,7 +317,8 @@ select,input[type=text],input[type=tel]{min-height:44px;padding:0 12px;border-ra
       : 'Phối màu thoải mái – đăng nhập tài khoản Veloura để lưu và đặt son.';
     return '<header class="top"><nav class="tabs" aria-label="Chuyển màn hình">' + tabs + '</nav>' +
       '<span class="who">' + who + '</span></header>' +
-      (S.msg ? '<div role="status" class="msg ' + S.msgType + '">' + esc(S.msg) + '</div>' : '');
+      (S.msg ? '<div role="status" class="msg ' + S.msgType + '" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between"><span>' + esc(S.msg) + '</span>' +
+        (S.msgCart ? '<button type="button" class="pill" data-act="goCart">Xem giỏ hàng</button>' : '') + '</div>' : '');
   }
 
   function lab() {
@@ -366,8 +370,8 @@ select,input[type=text],input[type=tel]{min-height:44px;padding:0 12px;border-ra
       (editing ? '<div class="editing"><span>Đang sửa: <b>' + esc(editing.title) + '</b></span><button type="button" class="btn line sm" data-act="newDesign">Tạo màu mới</button></div>' : '') +
       '<div class="field"><label for="lipNameInput">Tên màu son của bạn</label><input id="lipNameInput" type="text" maxlength="40" placeholder="Ví dụ: Hồng đào ngày hè" value="' + esc(S.name) + '"></div>' +
       '<div class="row"><button type="button" class="btn" data-act="save"' + (S.busy === 'save' ? ' disabled' : '') + '>' + (S.busy === 'save' ? 'Đang lưu…' : (editing ? 'Cập nhật thiết kế' : 'Lưu thiết kế')) + '</button>' +
-      '<button type="button" class="btn line" data-act="orderLab">Đặt son màu này</button></div>' +
-      '<p class="muted" style="margin:0;font-size:12px">Lưu và đặt son bằng tài khoản Veloura của bạn. Thanh toán tiền mặt khi nhận hàng.</p>' +
+      '<button type="button" class="btn line" data-act="orderLab"' + (S.busy === 'cart' ? ' disabled' : '') + '>' + (S.busy === 'cart' ? 'Đang thêm…' : 'Thêm vào giỏ hàng') + '</button></div>' +
+      '<p class="muted" style="margin:0;font-size:12px">Son tự phối được thêm vào giỏ hàng chung, đặt cùng các sản phẩm khác. Thanh toán khi nhận hàng.</p>' +
       '</aside></div></main>';
   }
 
@@ -384,7 +388,7 @@ select,input[type=text],input[type=tel]{min-height:44px;padding:0 12px;border-ra
         '<h2 style="margin:0">' + esc(d.title) + '</h2><div style="font-size:13px;font-weight:600">' + esc(d.resultHex) + ' · ' + esc(d.finishTitle) + '</div>' +
         '<div class="muted" style="font-size:12px">' + esc(d.recipeText) + '</div></div><div class="ac">' +
         '<button type="button" class="btn line sm" data-act="open" data-v="' + esc(d.id) + '">Mở lại</button>' +
-        '<button type="button" class="btn sm" data-act="orderDesign" data-v="' + esc(d.id) + '">Đặt son</button>' +
+        '<button type="button" class="btn sm" data-act="orderDesign" data-v="' + esc(d.id) + '">Thêm vào giỏ</button>' +
         '<button type="button" class="btn danger sm" data-act="remove" data-v="' + esc(d.id) + '" aria-label="Xóa ' + esc(d.title) + '">Xóa</button></div></article>';
     }).join('') + '</div>';
     return '<main class="wrap"><h1 class="serif">Son của tôi</h1><p class="muted" style="margin:0 0 20px">Các màu son bạn đã lưu. Mở lại để chỉnh sửa hoặc đặt son ngay.</p>' + body + '</main>';
